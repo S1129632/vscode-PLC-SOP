@@ -53,10 +53,10 @@
         <ul class="source-review-list">
           <li>
             <strong>1756-UM001Q-EN-P, ControlLogix 5570 and 5560 Controllers User Manual</strong>
-            (December 2024): Chapter 3, pages 58–62, covers setting the communication path, going online,
-            and uploading from the controller. Page 62 directs the engineer to verify the project in the
-            Connected to Upload dialog box before selecting Upload. The manual's stated controller scope is
-            5570/5560; it does not validate a procedure for all Ethernet-connected PLC families.
+            (December 2024): Chapter 3, pages 58–62, covers setting the communication path and going online
+            (p. 59), while upload and download are separate operations. Before an upload, p. 62 says to verify
+            the project in the Connected to Upload dialog box. The manual's stated controller scope is 5570/5560;
+            it does not validate a procedure for all Ethernet-connected PLC families.
           </li>
           <li>
             <strong>1756-RM014D-EN-P, Logix 5000 Controllers Import/Export Reference Manual</strong>
@@ -78,12 +78,25 @@
           <li>
             <strong>ENET-UM006C-EN-P, EtherNet/IP Network Devices User Manual</strong>
             (September 2025): supplied as the replacement for ENET-UM001 and covers EtherNet/IP network devices,
-            workstation configuration, IP addressing, and device configuration.
+            workstation configuration, IP addressing, and device configuration. Pages 14–15 describe duplicate-IP
+            detection and conflict behavior. Page 37 warns that dynamically assigned addresses can change after a
+            power cycle unless DHCP reservations keep the address stable; mismatches can cause configuration faults
+            and unintended motion or loss of process control.
           </li>
           <li>
             <strong>NIST SP 800-82 Revision 3, Guide to Operational Technology (OT) Security:</strong>
-            supplied for OT cyber-security guidance. It supports security principles and safeguards, but is not a
-            Rockwell controller operation manual and does not replace model-specific procedures.
+            supplied for OT cyber-security guidance, not controller operating steps. Relevant guidance includes
+            asset inventory and caution about active scanning in OT (§6.1.1, p. 91); safety and availability
+            (§5.3.1–5.3.2, p. 79); identity, authorization, and least privilege (§6.2.1, pp. 97–99);
+            network segmentation (§6.2.1.3, pp. 102–103); and testing and approving changes before deployment
+            (§6.2.4, p. 112). Remote access, if in scope, requires separate controls (§6.2.10, p. 122).
+          </li>
+          <li>
+            <strong>Company Octoplant and IP Switcher workflow (provided for this SOP; not a supplied PDF):</strong>
+            use the company Octoplant server for PLC program backups, associated software, and recorded PLC IP ranges/addresses and laptop IP assignments;
+            use IP Switcher for the approved maintenance-laptop profile. Check out the project and create a new
+            Octoplant version with a work comment. Confirm these steps against the current company-controlled
+            procedure and permissions.
           </li>
           <li>
             <strong>Studio 5000 Logix Designer Online Help:</strong>
@@ -94,10 +107,18 @@
         <p class="source-review-limit">
           <strong>Coverage conclusion:</strong> 1756-RM094N covers Logix 5000 design considerations across
           the applicable ControlLogix and CompactLogix families, while 1756-UM001 provides the controller-specific
-          procedure for ControlLogix 5570/5560 going online and uploading. ENET-UM006 covers EtherNet/IP network
-          devices and addressing. NIST SP 800-82r3 provides OT cyber-security guidance. The supplied Studio 5000 Online Help website is retained as a version-specific
-          software reference. Draft checks use a limited ruleset based on reviewed source findings; they do not
-          search the PDFs, validate every technical statement, or provide technical approval.
+          procedure for ControlLogix 5570/5560 going online and uploading. For an Ethernet SOP, use current approved
+          asset/network records for the target address and route; do not guess or scan. Apply only the approved
+          maintenance-laptop profile with IP Switcher; do not change PLC IP settings under this workflow. Stop and
+          escalate asset/address/path mismatches and address conflicts. When the verified target's project differs
+          from the checked-out project, the supplied company rule is to upload from the PLC, never download to it;
+          verify the target in Connected to Upload first. Save a new Octoplant version and document the work in a
+          comment. NIST guidance supports least-privilege access, approved OT network zones, operational
+          coordination, and tested/approved change control. Remote access is outside the example and needs its own
+          site-approved controls. The Octoplant steps are user-provided and must be checked against current
+          company-controlled instructions.
+          The supplied Studio 5000 Online Help website is a version-specific software reference. Draft checks remain
+          limited: they do not search the PDFs, validate every technical statement, or provide technical approval.
         </p>
       </section>
 
@@ -166,31 +187,25 @@
                 Enter engineering notes. They are not automatically rewritten; loading an example explicitly replaces current form values.
               </p>
 
-              <section class="ai-assistance" aria-labelledby="ai-assistance-title">
-                <div class="ai-assistance-heading">
-                  <h3 id="ai-assistance-title">AI-assisted drafting</h3>
-                  <span class="ai-status">Not configured</span>
+              <section class="local-assistance" aria-labelledby="local-assistance-title">
+                <div class="local-assistance-heading">
+                  <h3 id="local-assistance-title">Offline, source-based drafting support</h3>
+                  <span class="local-status">Local only</span>
                 </div>
                 <p>
-                  Azure AI is not connected. Suggestions, summaries, and wording improvements are unavailable
-                  in this prototype. The source PDFs were reviewed for this project but are not loaded by the app.
+                  No OpenAI service, account, or API credits are used. The local review below applies curated checks
+                  based on the supplied manuals, reference notes, and user-provided Octoplant workflow.
                 </p>
                 <ul>
-                  <li>Organise supplied engineering notes into suggested steps.</li>
-                  <li>Summarise selected Rockwell documents and flag source-backed gaps when approved documents are configured.</li>
-                  <li>Suggest clearer, third-person technical wording.</li>
+                  <li>Check document completeness and placeholders.</li>
+                  <li>Flag known publication, controller-scope, and superseded-reference issues.</li>
+                  <li>Prompt for authorization, target identification, IP Switcher, Octoplant, and closeout safeguards.</li>
                 </ul>
-                <p class="ai-safety-note">
-                  Suggestions must remain separate from your original notes and require engineer verification.
-                  The system must not invent technical details, procedures, LOTO requirements, or validation results.
+                <p class="local-safety-note">
+                  The app does not rewrite notes or search the full PDF contents. Technical review findings and
+                  suggested corrections appear in a separate red-notes table in the preview and Word export. They
+                  require confirmation against the applicable source and site procedure.
                 </p>
-                <button class="secondary-button" type="button" disabled aria-describedby="ai-unavailable">
-                  Generate AI suggestions
-                </button>
-                <p class="help-text" id="ai-unavailable">Unavailable until an approved Azure AI service is configured.</p>
-                <div class="suggestion-placeholder" aria-live="polite">
-                  AI suggestions will appear separately from the original notes.
-                </div>
               </section>
             </fieldset>
 
@@ -222,8 +237,9 @@
 1756-RM094N-EN-P - Logix 5000 Controllers Design Considerations Reference Manual, September 2025
 1756-PM001 - Logix 5000 Controllers Common Procedures Programming Manual (supplied one-page list; identifies Import/Export as 1756-PM019)
 ENET-UM001 - EtherNet/IP Network Configuration (supplied cover says replaced by ENET-UM006)
-ENET-UM006C-EN-P - EtherNet/IP Network Devices User Manual, September 2025 (supplied replacement source)
-NIST SP 800-82 Revision 3 - Guide to Operational Technology (OT) Security (cyber-security guidance)
+ENET-UM006C-EN-P - EtherNet/IP Network Devices User Manual, September 2025 (duplicate IP, pp. 14-15; DHCP considerations, p. 37)
+NIST SP 800-82 Revision 3 - Guide to Operational Technology (OT) Security (§5.3.1-5.3.2, p. 79; §6.1.1, p. 91; §6.2.1, pp. 97-99; §6.2.1.3, pp. 102-103; §6.2.4, p. 112; §6.2.10, p. 122 if remote access applies)
+Company Octoplant and IP Switcher workflow - user-provided; confirm against current controlled company procedure
 https://www.rockwellautomation.com/en-us/docs/studio-5000-logix-designer/37-00/contents-ditamap.html - Studio 5000 Logix Designer Online Help (web-based; software version 37.00; not downloaded)</textarea>
               <p class="help-text" id="reference-help">
                 Source titles and review notes provide context. Draft checks use curated rules; the app does not
@@ -253,7 +269,9 @@ https://www.rockwellautomation.com/en-us/docs/studio-5000-logix-designer/37-00/c
               </div>
               <p class="help-text">
                 Checks completeness and a limited set of known source-scope, revision, and go-online safeguards.
-                Findings are prompts for review, not proof that the SOP is correct or incorrect.
+                Technical gaps and possible errors appear in red in the SOP preview and Word export. Suggested
+                corrections are review notes, not approved changes to the entered text. Checks run when you select
+                either <strong>Review draft</strong> or <strong>Generate SOP preview</strong>.
               </p>
               <div id="review-results" class="review-results" aria-live="polite" hidden></div>
             </section>
@@ -334,6 +352,14 @@ https://www.rockwellautomation.com/en-us/docs/studio-5000-logix-designer/37-00/c
                 <tr><th scope="col">Procedure</th></tr>
               </thead>
               <tbody class="procedure-steps" data-output="procedure"></tbody>
+            </table>
+            <table class="template-table technical-review-notes" id="technical-review-notes" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">Technical review notes — red text is suggested wording, not approved content</th>
+                </tr>
+              </thead>
+              <tbody id="technical-review-notes-body"></tbody>
             </table>
             <table class="template-table governance-table">
               <thead>

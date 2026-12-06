@@ -42,7 +42,8 @@
     const content = cell.paragraphXml || paragraph(cell.text, {
       bold: cell.bold,
       size: cell.size ?? 18,
-      align: cell.align
+      align: cell.align,
+      color: cell.color
     });
 
     return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${span}${shading}<w:tcMar><w:top w:w="90" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar><w:vAlign w:val="top"/></w:tcPr>${content}</w:tc>`;
@@ -104,11 +105,32 @@
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="${wordNamespace}"><w:tbl><w:tblPr><w:tblW w:w="${tableWidth}" w:type="dxa"/>${footerBorder}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map((width) => `<w:gridCol w:w="${width}"/>`).join("")}</w:tblGrid>${rowXml(firstRow)}${rowXml(secondRow)}</w:tbl><w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:ftr>`;
   }
 
-  function documentXml(values) {
+  function documentXml(values, findings = []) {
     const section = (name, value) => ({
       cells: [{ text: name, bold: true, shading: "F1F1F1" }, { text: value }]
     });
     const steps = values.procedure.split(/\r?\n/).filter((line) => line.trim() !== "");
+    const corrections = findings.filter((finding) => finding.correction);
+    const reviewNotesTable = corrections.length > 0
+      ? tableXml([
+        {
+          header: true,
+          cells: [{
+            text: "Technical review notes — red text is suggested wording, not approved content",
+            bold: true,
+            color: "A4262C",
+            shading: "FFF1F1"
+          }]
+        },
+        ...corrections.map((finding) => ({
+          cells: [{
+            text: `${finding.title}\nSuggested correction: ${finding.correction}`,
+            color: "A4262C",
+            bold: true
+          }]
+        }))
+      ], [tableWidth])
+      : null;
     const body = [
       tableXml([
         { cells: [{ text: "Title", bold: true, shading: "F1F1F1" }, { text: values.title }] },
@@ -136,6 +158,7 @@
         ...steps.map((text) => ({ cells: [{ text }] }))
       ], [tableWidth]),
       spacer(),
+      ...(reviewNotesTable ? [reviewNotesTable, spacer()] : []),
       tableXml([
         { cells: [{ text: "Document Control & Governance:", bold: true, shading: "F1F1F1", span: 2 }] },
         section("Document Owner Name", values.ownerName),
@@ -324,7 +347,7 @@
     return `${safeTitle || "PLC-SOP"}.docx`;
   }
 
-  window.exportSopAsWord = async function (form) {
+  window.exportSopAsWord = async function (form, findings = []) {
     const values = fieldValues(form);
     const packageFiles = [
       {
@@ -337,7 +360,7 @@
       },
       {
         name: "word/document.xml",
-        data: documentXml(values)
+        data: documentXml(values, findings)
       },
       {
         name: "word/_rels/document.xml.rels",

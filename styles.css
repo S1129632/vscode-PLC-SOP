@@ -333,7 +333,7 @@ select[aria-invalid="true"] {
   line-height: 1.45;
 }
 
-.ai-assistance {
+.local-assistance {
   margin-top: 20px;
   padding: 16px;
   border: 1px solid var(--border);
@@ -342,7 +342,7 @@ select[aria-invalid="true"] {
   background: #f7f9fc;
 }
 
-.ai-assistance-heading {
+.local-assistance-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -350,13 +350,13 @@ select[aria-invalid="true"] {
   margin-bottom: 8px;
 }
 
-.ai-assistance-heading h3 {
+.local-assistance-heading h3 {
   margin: 0;
   color: #172b3a;
   font-size: 1rem;
 }
 
-.ai-status {
+.local-status {
   flex: 0 0 auto;
   padding: 3px 8px;
   border: 1px solid #aebdc6;
@@ -366,30 +366,26 @@ select[aria-invalid="true"] {
   font-weight: 700;
 }
 
-.ai-assistance > p,
-.ai-assistance li {
+.local-assistance > p,
+.local-assistance li {
   color: #354b59;
   font-size: 0.82rem;
   line-height: 1.45;
 }
 
-.ai-assistance > p {
+.local-assistance > p {
   margin: 8px 0;
 }
 
-.ai-assistance ul {
+.local-assistance ul {
   margin: 9px 0;
   padding-left: 20px;
 }
 
-.ai-assistance .ai-safety-note {
+.local-assistance .local-safety-note {
   padding-left: 10px;
   border-left: 2px solid var(--company-green);
   color: #263d4b;
-}
-
-.ai-assistance .help-text {
-  margin: 7px 0 0;
 }
 
 .draft-review {
@@ -463,6 +459,21 @@ select[aria-invalid="true"] {
   border-left-color: var(--blue);
 }
 
+.review-finding.technical {
+  border-color: #e4a5a8;
+  border-left-color: var(--error);
+  background: #fff6f6;
+}
+
+.review-finding.technical > strong,
+.review-finding.technical > p:not(.review-source) {
+  color: var(--error);
+}
+
+.review-correction {
+  font-weight: 700;
+}
+
 .review-finding p {
   margin: 5px 0 0;
 }
@@ -470,16 +481,6 @@ select[aria-invalid="true"] {
 .review-finding .review-source {
   color: var(--muted);
   font-size: 0.76rem;
-}
-
-.suggestion-placeholder {
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px dashed #bdcbd3;
-  border-radius: 4px;
-  background: #fff;
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .form-actions {
@@ -653,6 +654,23 @@ button:disabled {
 }
 
 .template-table th {
+  font-weight: 700;
+}
+
+.technical-review-notes[hidden] {
+  display: none;
+}
+
+.technical-review-notes th,
+.technical-review-notes td {
+  color: var(--error);
+}
+
+.technical-review-notes th {
+  background: #fff1f1;
+}
+
+.technical-review-note {
   font-weight: 700;
 }
 

@@ -10,8 +10,8 @@ const exampleDraft = {
   purpose: "Connect an authorised workstation to view the online status of a ControlLogix 5570/5560 controller.",
   audience: "Authorised controls engineers.",
   mustHave: "Approved work authorisation and change control; task-specific risk assessment; control-room approval; approved workstation and software version; verified communication path.",
-  summary: "Confirm authorisation and process state, verify the asset and path, go online to observe status only, then go offline and record the outcome.",
-  procedure: "1. Confirm the permit, change control, risk assessment, and operator approval. 2. Verify the asset identifier, controller family/model, approved engineering workstation, Studio 5000 version, and approved Ethernet path. 3. Check controller identity before proceeding; stop if uncertain. 4. Go online only to view status. Do not upload or download. Do not edit logic, change controller mode, force or toggle I/O, or inhibit devices. 5. Go offline, close the session, and record the result.",
+  summary: "Confirm authorisation and process state, verify the asset and approved IP addressing from current site-controlled records, go online to observe status only, then go offline and record the outcome.",
+  procedure: "1. Confirm the permit, change control, risk assessment, and operator approval. 2. Verify the asset identifier, controller family/model, approved engineering workstation, Studio 5000 version, approved IP addressing and Ethernet path against current asset records. 3. Do not scan networks or change the PLC's IP/network settings. 4. Check controller identity before proceeding; stop and escalate if uncertain or if a duplicate IP/address conflict appears. 5. Go online only to view status. Do not upload or download. Do not edit logic, change controller mode, force or toggle I/O, or inhibit devices. 6. Go offline, close the session, and record the result.",
   reference: "1756-UM001Q-EN-P; 1756-RM094N-EN-P"
 };
 
@@ -28,6 +28,34 @@ test("does not flag the corrected RM094N identifier", () => {
   const findings = reviewDraft(exampleDraft);
 
   assert.ok(!findings.some((finding) => finding.code === "outdated-rm094-identifier"));
+});
+
+test("flags the superseded ENET-UM001 reference unless its replacement is cited", () => {
+  const outdatedFindings = reviewDraft({
+    ...exampleDraft,
+    reference: "ENET-UM001"
+  });
+  const updatedFindings = reviewDraft({
+    ...exampleDraft,
+    reference: "ENET-UM001; replacement: ENET-UM006C-EN-P"
+  });
+
+  assert.ok(outdatedFindings.some((finding) => finding.code === "superseded-enet-um001"));
+  assert.ok(!updatedFindings.some((finding) => finding.code === "superseded-enet-um001"));
+});
+
+test("flags 1756-PM001 when it is cited without clarifying it is a manual list", () => {
+  const findings = reviewDraft({
+    ...exampleDraft,
+    reference: "1756-PM001, Import/Export manual"
+  });
+  const clarifiedFindings = reviewDraft({
+    ...exampleDraft,
+    reference: "1756-PM001, one-page manual list; Import/Export is covered by 1756-RM014D-EN-P"
+  });
+
+  assert.ok(findings.some((finding) => finding.code === "pm001-is-manual-list"));
+  assert.ok(!clarifiedFindings.some((finding) => finding.code === "pm001-is-manual-list"));
 });
 
 test("flags broad scope when citing the model-specific UM001 manual", () => {
@@ -57,10 +85,122 @@ test("flags missing go-online safeguards and required document fields", () => {
   assert.ok(codes.includes("confirm-account-privileges"));
 });
 
+test("requires approved IP records, a no-change boundary, and a duplicate-address stop response", () => {
+  const findings = reviewDraft({
+    ...exampleDraft,
+    title: "Go online via Ethernet",
+    summary: "Go online to view status and stop if uncertain.",
+    procedure: "Go online via Ethernet to view status. Stop if uncertain."
+  });
+  const codes = findings.map((finding) => finding.code);
+
+  assert.ok(codes.includes("missing-approved-ip-record"));
+  assert.ok(codes.includes("missing-ip-change-boundary"));
+  assert.ok(codes.includes("missing-ip-conflict-response"));
+  const ipFinding = findings.find((finding) => finding.code === "missing-approved-ip-record");
+  assert.match(ipFinding.correction, /PLC IP address\/range/);
+});
+
+test("requires Octoplant records, approved IP Switcher profile, project checkout, and version closeout", () => {
+  const findings = reviewDraft({
+    ...exampleDraft,
+    title: "Go online via Ethernet",
+    summary: "Go online to view status.",
+    procedure: "Go online via Ethernet to view status."
+  });
+  const codes = findings.map((finding) => finding.code);
+
+  assert.ok(codes.includes("missing-octoplant-ip-records"));
+  assert.ok(codes.includes("missing-ip-switcher-profile"));
+  assert.ok(codes.includes("missing-octoplant-project-checkout"));
+  assert.ok(codes.includes("missing-octoplant-version-comment"));
+  assert.ok(codes.includes("missing-octoplant-upload-policy"));
+});
+
+test("accepts the verified-target upload-only mismatch workflow", () => {
+  const procedure = [
+    "In Octoplant, verify the PLC IP assignment and the maintenance laptop IP profile against current site-controlled asset records.",
+    "Use IP Switcher to apply the site-approved profile to the maintenance laptop. Do not change the PLC IP address.",
+    "In Octoplant, check out the correct PLC project and open it through Octoplant using the associated Studio 5000 Logix Designer version.",
+    "Verify the controller identity, address, and communication path. If the asset, address, path, or displayed target does not match, stop and escalate.",
+    "If the controller identity and path are verified but the project comparison indicates that the controller project differs from the checked-out project, upload the project from the PLC; never download to it.",
+    "In the Connected to Upload confirmation, verify the displayed controller and project before selecting Upload.",
+    "Save the project as a new version in Octoplant and add a comment describing the work performed."
+  ].join(" ");
+  const findings = reviewDraft({
+    ...exampleDraft,
+    title: "Go online via Ethernet",
+    purpose: "Use Octoplant to connect to the authorised controller.",
+    mustHave: "Approved work authorisation and operator approval.",
+    summary: procedure,
+    procedure,
+    reference: "1756-UM001Q-EN-P; ENET-UM006C-EN-P; NIST SP 800-82r3"
+  });
+  const codes = findings.map((finding) => finding.code);
+
+  assert.ok(!codes.includes("missing-octoplant-ip-records"));
+  assert.ok(!codes.includes("missing-ip-switcher-profile"));
+  assert.ok(!codes.includes("missing-ip-change-boundary"));
+  assert.ok(!codes.includes("missing-octoplant-project-checkout"));
+  assert.ok(!codes.includes("missing-octoplant-version-comment"));
+  assert.ok(!codes.includes("missing-octoplant-upload-policy"));
+  assert.ok(!codes.includes("incorrect-download-on-project-mismatch"));
+});
+
+test("flags Download as the wrong action for a verified project mismatch", () => {
+  const findings = reviewDraft({
+    ...exampleDraft,
+    title: "Go online via Ethernet",
+    summary: "If the verified controller project differs from the checked-out project, upload the project from the PLC to the workstation; never download to the PLC.",
+    procedure: "Use the Go Online command. If the controller identity and path are verified but the project comparison indicates that the controller project differs from the checked-out project, download the project from the PLC to the workstation; never download a project to the PLC."
+  });
+  const finding = findings.find((item) => item.code === "incorrect-download-on-project-mismatch");
+
+  assert.ok(finding);
+  assert.equal(finding.severity, "error");
+  assert.match(finding.title, /Upload from the PLC/);
+  assert.match(finding.detail, /upload the project from the PLC/);
+  assert.match(finding.correction, /Replace the incorrect instruction/);
+});
+
+test("flags proposed active OT network scanning for review", () => {
+  const safeFindings = reviewDraft(exampleDraft);
+  const findings = reviewDraft({
+    ...exampleDraft,
+    procedure: `${exampleDraft.procedure} Scan the OT network to find the controller.`
+  });
+
+  assert.ok(!safeFindings.some((finding) => finding.code === "review-active-network-scanning"));
+  assert.ok(findings.some((finding) => finding.code === "review-active-network-scanning"));
+});
+
+test("asks for site approval and monitoring when remote access is in scope", () => {
+  const outOfScopeFindings = reviewDraft({
+    ...exampleDraft,
+    procedure: `${exampleDraft.procedure} Remote access is not in scope.`
+  });
+  const findings = reviewDraft({
+    ...exampleDraft,
+    procedure: `${exampleDraft.procedure} Use remote access to connect.`
+  });
+  const controlledFindings = reviewDraft({
+    ...exampleDraft,
+    procedure: `${exampleDraft.procedure} Use site-approved remote access with session logging and monitoring.`
+  });
+
+  assert.ok(!outOfScopeFindings.some((finding) => finding.code === "review-remote-access-controls"));
+  assert.ok(findings.some((finding) => finding.code === "review-remote-access-controls"));
+  assert.ok(!controlledFindings.some((finding) => finding.code === "review-remote-access-controls"));
+});
+
 test("flags example placeholders in document control", () => {
   const findings = reviewDraft(exampleDraft);
+  const codes = findings.map((finding) => finding.code);
 
   assert.ok(findings.some((finding) => finding.code === "placeholder-author"));
+  assert.ok(!codes.includes("missing-approved-ip-record"));
+  assert.ok(!codes.includes("missing-ip-change-boundary"));
+  assert.ok(!codes.includes("missing-ip-conflict-response"));
 });
 
 test("distinguishes prohibited actions from permitted actions in a status-only task", () => {

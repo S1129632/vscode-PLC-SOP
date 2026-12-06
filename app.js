@@ -6,10 +6,13 @@ const exportWordButton = document.querySelector("#export-word-button");
 const loadExampleButton = document.querySelector("#load-example-button");
 const reviewButton = document.querySelector("#review-button");
 const reviewResults = document.querySelector("#review-results");
+const technicalReviewNotes = document.querySelector("#technical-review-notes");
+const technicalReviewNotesBody = document.querySelector("#technical-review-notes-body");
 const formStatus = document.querySelector("#form-status");
 const requiredFields = ["title", "author", "revision", "date"];
 let previewGenerated = false;
 let reviewGenerated = false;
+let reviewFindings = [];
 
 function getLocalDateInputValue() {
   const date = new Date();
@@ -21,21 +24,21 @@ function getLocalDateInputValue() {
 
 function loadExample() {
   const example = {
-    title: "Example SOP: Going Online with a ControlLogix 5570/5560 via Ethernet",
+    title: "Example SOP: Octoplant Workflow for ControlLogix 5570/5560 Online Access",
     author: "EXAMPLE - replace with authorised author",
     revision: "0",
     date: getLocalDateInputValue(),
     purpose:
-      "Provide a controlled example for connecting an authorised engineering workstation to a ControlLogix 5570/5560 controller over an approved Ethernet path and viewing its online status. This draft does not authorise changes to the controller or process.",
+      "This illustrative procedure describes how an authorised engineer uses the company's Octoplant server, which stores PLC program backups, to locate and check out the correct project and open its associated software. It covers applying the approved IP Switcher profile, establishing a controlled Ethernet connection to a ControlLogix 5570/5560 controller, and saving a new Octoplant version with a work comment. It does not define logic changes, verification tests, or site network values; these must be specified in the task-specific approved work instruction.",
     audience:
-      "Authorised controls or maintenance engineers who have site-specific permission, training, and approval for the work.",
+      "Authorised controls or maintenance engineers who have completed the required training and hold site approval for this task.",
     mustHave:
-      "Approved work authorisation and change control; task-specific risk assessment and required site safety controls; coordination with the control-room/operator; an approved engineering workstation with the correct Studio 5000 Logix Designer version; and the asset's verified communication path from current site-controlled records. Stop if any prerequisite is missing.",
+      "Before work begins, obtain the required work authorisation and change-control approval, complete the task-specific risk assessment, and apply the required safety controls. Coordinate with the control-room operator and confirm that the process is in an approved state. Confirm access to Octoplant and the site-approved IP Switcher profile. Verify the PLC asset and project, PLC IP assignment, maintenance-laptop IP profile, communication path, and software version against current site-controlled records. Do not proceed if any prerequisite is missing or uncertain.",
     summary:
-      "1. Obtain site approval and confirm the process is in a suitable state.\n2. Verify the controller, workstation, software version, and approved Ethernet path from authorised records.\n3. Connect only through the approved network and identify the intended controller.\n4. Go online only after confirming the controller identity and project details.\n5. Observe status without editing, downloading, forcing, or changing controller mode.\n6. Go offline, close the session, and record the outcome or escalate any mismatch.",
+      "1. Obtain site authorisation, review the risk controls, and confirm with the control-room operator that the process is in an approved state.\n2. In Octoplant, locate the backed-up PLC project and verify the PLC asset, site PLC IP range and target IP address, maintenance-laptop IP profile, and software version associated with the project.\n3. Use IP Switcher to apply the site-approved profile to the maintenance laptop. Do not change the PLC's IP settings.\n4. Check out the correct PLC project in Octoplant and open it through Octoplant using the associated software version.\n5. Confirm the PLC identity, IP address, and communication path match the approved asset records before going online. If any of these do not match, stop and escalate; do not upload or download to that controller.\n6. If the verified controller's project differs from the checked-out project, upload from the PLC to the workstation; never download to the PLC. Verify the target in the upload confirmation.\n7. Complete only the work authorised by the task-specific instruction, then save the project as a new Octoplant version with a comment describing the work.\n8. Go offline, close the session, disconnect the workstation if required, and record the outcome.",
     procedure:
-      "1. Confirm the work is authorised under the site's permit, change-control, and operational coordination processes. Review the task-specific risk assessment and required safety controls. Do not proceed if connection could disrupt the process or if the operator/control-room approval is absent.\n2. Confirm from current site-controlled records the asset identifier, controller family/model, approved engineering workstation, Studio 5000 Logix Designer version, and authorised network route. This illustrative example is scoped to ControlLogix 5570/5560; other controller families and software versions require their applicable instructions.\n3. Connect the approved workstation only to the designated Ethernet port/network specified by the site. Use the approved addressing and communication path as provided; do not scan networks, guess addresses, alter IP/network settings, bypass security controls, or connect through guest/public networks.\n4. Start the approved Studio 5000 Logix Designer version. Open the authorised project if available and use its communication-path controls or the site's documented method to select the target. Check the displayed controller identity and path against the asset record before proceeding. If the identity is uncertain, stop and disconnect using the site's process.\n5. Select the software's Go Online action only after the target is positively identified. Review any connection or project comparison prompts. Do not choose Upload or Download as part of this example. If the project is missing, mismatched, or the prompt is unclear, cancel and consult the responsible controls engineer; do not resolve the mismatch by changing the controller or project.\n6. Once online, verify the displayed controller identity and connection status. Observe only what is required for the approved task. Do not edit logic or tag values, download a project, change controller mode, force or toggle I/O, inhibit devices, or make other changes under this procedure.\n7. When finished, use the approved software action to go offline, close the project/session, and disconnect the workstation if required by site procedure. Record the asset, date/time, purpose, observed status, and any warnings in the site's approved record. Report unexpected behaviour or discrepancies immediately and follow site escalation procedures.",
-    changeSummary: "Initial illustrative draft; requires site and technical review."
+      "1. Confirm that the task is authorised under the site's permit, change-control, and operational-coordination requirements. Review the task-specific risk assessment and required safety controls. Confirm with the control-room operator that process conditions permit the connection. Do not proceed if authorisation or operator approval is absent, a prerequisite is uncertain, or the connection could affect operations.\n2. In Octoplant, locate the backed-up PLC project and correct asset. Confirm the site PLC IP range and target PLC address, the maintenance laptop's approved IP profile, the controller model, and the software version associated with the project against current site-controlled records. Do not infer or guess addresses. This example applies only to ControlLogix 5570/5560 controllers; other controller families and software versions require their applicable instructions.\n3. Use IP Switcher to select and apply the site-approved profile for the maintenance laptop. Confirm the selected profile against the Octoplant/site record before connecting. Do not change the PLC's IP address, DHCP/BOOTP settings, or other network configuration under this procedure. This procedure does not cover remote access or PLC address changes; follow the relevant separately approved procedure.\n4. In Octoplant, check out the correct PLC project and open it through Octoplant. Use the software version associated with that project; for this example, it is Studio 5000 Logix Designer. Follow the company's Octoplant process for maintaining the checked-out version.\n5. Before going online, compare the selected controller identity, PLC IP address, and communication path with the approved Octoplant/site records. If the asset, address, path, or displayed target does not match, stop and escalate. Do not upload or download to an unverified controller.\n6. Use the Go Online command. If the controller identity and path are verified but the project comparison indicates that the controller project differs from the checked-out project, follow the company rule: upload the project from the PLC to the workstation; never download a project to the PLC. In the Connected to Upload confirmation, verify that the displayed controller and project are the intended ones before selecting Upload. If the prompt or project comparison is unclear, cancel and contact the responsible controls engineer.\n7. Complete only the engineering work authorised by the task-specific instruction. Save the resulting project and create a new version in Octoplant; do not replace the existing version. Add a comment describing the work performed and any relevant outcome. Follow the site's review and approval process before making the version available for further use.\n8. When the task is complete, go offline, close the project and session, and disconnect the workstation if required by site procedure. Record the asset, date and time, task purpose, version created, and any warnings in the approved site record. Report unexpected behaviour or discrepancies promptly and follow site escalation procedures.",
+    changeSummary: "Initial illustrative draft of the Octoplant workflow; subject to site-specific technical review and approval."
   };
 
   form.reset();
@@ -98,6 +101,18 @@ function renderPreview() {
 
     output.textContent = getFieldValue(output.dataset.output);
   }
+
+  technicalReviewNotesBody.replaceChildren();
+  const corrections = reviewFindings.filter((finding) => finding.correction);
+  for (const finding of corrections) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.className = "technical-review-note";
+    cell.textContent = `${finding.title} — Suggested correction: ${finding.correction}`;
+    row.append(cell);
+    technicalReviewNotesBody.append(row);
+  }
+  technicalReviewNotes.hidden = corrections.length === 0;
 }
 
 function renderReview() {
@@ -107,6 +122,7 @@ function renderReview() {
       .map((element) => [element.name, getFieldValue(element.name)])
   );
   const findings = window.SopReview.reviewDraft(draft);
+  reviewFindings = findings;
   reviewResults.replaceChildren();
 
   const summary = document.createElement("p");
@@ -125,17 +141,24 @@ function renderReview() {
 
     for (const finding of findings) {
       const item = document.createElement("li");
-      item.className = `review-finding ${finding.severity}`;
+      item.className = `review-finding ${finding.severity}${finding.correction ? " technical" : ""}`;
 
       const heading = document.createElement("strong");
       heading.textContent = finding.title;
       const detail = document.createElement("p");
       detail.textContent = finding.detail;
+      const correction = finding.correction ? document.createElement("p") : null;
+      if (correction) {
+        correction.className = "review-correction";
+        correction.textContent = `Suggested correction: ${finding.correction}`;
+      }
       const source = document.createElement("p");
       source.className = "review-source";
       source.textContent = `Check against: ${finding.source}`;
 
-      item.append(heading, detail, source);
+      item.append(heading, detail);
+      if (correction) item.append(correction);
+      item.append(source);
       list.append(item);
     }
 
@@ -143,6 +166,7 @@ function renderReview() {
   }
 
   reviewResults.hidden = false;
+  return findings;
 }
 
 function updateGeneratedPreview() {
@@ -170,6 +194,8 @@ function updateGeneratedPreview() {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  reviewGenerated = true;
+  const findings = renderReview();
   const missingFields = validateRequiredFields();
 
   if (missingFields.length > 0) {
@@ -190,17 +216,26 @@ form.addEventListener("submit", (event) => {
   placeholder.hidden = true;
   exportButton.disabled = false;
   exportWordButton.disabled = false;
-  formStatus.textContent = "Preview generated. Changes to the form will update it automatically.";
-  formStatus.classList.remove("error");
+  const technicalFindings = findings.filter((finding) => finding.correction).length;
+  if (technicalFindings > 0) {
+    formStatus.textContent = `Preview generated with ${technicalFindings} technical review item${technicalFindings === 1 ? "" : "s"}. Review the red findings above before using or exporting the SOP.`;
+    formStatus.classList.add("error");
+    const firstError = reviewResults.querySelector(".review-finding.error");
+    const firstTechnicalFinding = reviewResults.querySelector(".review-finding.technical");
+    (firstError || firstTechnicalFinding).scrollIntoView({ block: "center", behavior: "smooth" });
+  } else {
+    formStatus.textContent = "Preview generated. Changes to the form will update it automatically.";
+    formStatus.classList.remove("error");
+  }
 });
 
 form.addEventListener("input", () => {
-  updateGeneratedPreview();
   if (reviewGenerated) renderReview();
+  updateGeneratedPreview();
 });
 form.addEventListener("change", () => {
-  updateGeneratedPreview();
   if (reviewGenerated) renderReview();
+  updateGeneratedPreview();
 });
 loadExampleButton.addEventListener("click", loadExample);
 reviewButton.addEventListener("click", () => {
@@ -217,7 +252,7 @@ exportWordButton.addEventListener("click", async () => {
   if (!previewGenerated || exportWordButton.disabled) return;
 
   try {
-    await window.exportSopAsWord(form);
+    await window.exportSopAsWord(form, reviewFindings);
     formStatus.textContent = "Word document downloaded. Review its page breaks and content before approval.";
     formStatus.classList.remove("error");
   } catch (error) {
