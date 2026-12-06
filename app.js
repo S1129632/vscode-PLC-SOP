@@ -4,9 +4,12 @@ const placeholder = document.querySelector("#preview-placeholder");
 const exportButton = document.querySelector("#export-button");
 const exportWordButton = document.querySelector("#export-word-button");
 const loadExampleButton = document.querySelector("#load-example-button");
+const reviewButton = document.querySelector("#review-button");
+const reviewResults = document.querySelector("#review-results");
 const formStatus = document.querySelector("#form-status");
 const requiredFields = ["title", "author", "revision", "date"];
 let previewGenerated = false;
+let reviewGenerated = false;
 
 function getLocalDateInputValue() {
   const date = new Date();
@@ -41,6 +44,7 @@ function loadExample() {
   }
 
   validateRequiredFields();
+  if (reviewGenerated) renderReview();
   if (previewGenerated) {
     updateGeneratedPreview();
     return;
@@ -96,6 +100,51 @@ function renderPreview() {
   }
 }
 
+function renderReview() {
+  const draft = Object.fromEntries(
+    Array.from(form.elements)
+      .filter((element) => element.name)
+      .map((element) => [element.name, getFieldValue(element.name)])
+  );
+  const findings = window.SopReview.reviewDraft(draft);
+  reviewResults.replaceChildren();
+
+  const summary = document.createElement("p");
+  const errors = findings.filter((finding) => finding.severity === "error").length;
+  const warnings = findings.filter((finding) => finding.severity === "warning").length;
+  const informational = findings.filter((finding) => finding.severity === "info").length;
+  summary.className = "review-summary";
+  summary.textContent = findings.length === 0
+    ? "No issues were identified by these limited checks. This is not technical approval."
+    : `${findings.length} review item${findings.length === 1 ? "" : "s"}: ${errors} possible error${errors === 1 ? "" : "s"}, ${warnings} missing-information warning${warnings === 1 ? "" : "s"}, ${informational} item${informational === 1 ? "" : "s"} to confirm.`;
+  reviewResults.append(summary);
+
+  if (findings.length > 0) {
+    const list = document.createElement("ul");
+    list.className = "review-finding-list";
+
+    for (const finding of findings) {
+      const item = document.createElement("li");
+      item.className = `review-finding ${finding.severity}`;
+
+      const heading = document.createElement("strong");
+      heading.textContent = finding.title;
+      const detail = document.createElement("p");
+      detail.textContent = finding.detail;
+      const source = document.createElement("p");
+      source.className = "review-source";
+      source.textContent = `Check against: ${finding.source}`;
+
+      item.append(heading, detail, source);
+      list.append(item);
+    }
+
+    reviewResults.append(list);
+  }
+
+  reviewResults.hidden = false;
+}
+
 function updateGeneratedPreview() {
   if (!previewGenerated) return;
 
@@ -145,9 +194,19 @@ form.addEventListener("submit", (event) => {
   formStatus.classList.remove("error");
 });
 
-form.addEventListener("input", updateGeneratedPreview);
-form.addEventListener("change", updateGeneratedPreview);
+form.addEventListener("input", () => {
+  updateGeneratedPreview();
+  if (reviewGenerated) renderReview();
+});
+form.addEventListener("change", () => {
+  updateGeneratedPreview();
+  if (reviewGenerated) renderReview();
+});
 loadExampleButton.addEventListener("click", loadExample);
+reviewButton.addEventListener("click", () => {
+  reviewGenerated = true;
+  renderReview();
+});
 
 exportButton.addEventListener("click", () => {
   if (!previewGenerated || exportButton.disabled) return;
