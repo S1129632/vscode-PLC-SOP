@@ -57,6 +57,39 @@ function reviewDraft(draft) {
     }
   }
 
+  const laptopShutdownActions =
+    /\b(?:turn|switch|power)\s+(?:the\s+)?(?:maintenance[- ]?)?laptop\s+(?:off|down)\b|\b(?:shut\s+down|power\s+off|switch\s+off|turn\s+off)\s+(?:the\s+)?(?:maintenance[- ]?)?laptop\b/gi;
+  let laptopShutdownAction = laptopShutdownActions.exec(content);
+  while (laptopShutdownAction) {
+    const actionIndex = laptopShutdownAction.index;
+    const previousBoundary = Math.max(
+      content.lastIndexOf(".", actionIndex - 1),
+      content.lastIndexOf(";", actionIndex - 1),
+      content.lastIndexOf("\n", actionIndex - 1)
+    );
+    const precedingText = content.slice(previousBoundary + 1, actionIndex);
+    const followingText = content.slice(actionIndex + laptopShutdownAction[0].length, actionIndex + laptopShutdownAction[0].length + 100);
+    const shutdownIsProhibited =
+      /\b(?:do not|don't|must not|never|avoid|should not|not permitted|prohibited)\b/i.test(precedingText);
+    const shutdownIsBeforeWork =
+      /\b(?:before|prior to)\b.{0,60}\b(?:work(?:ing)?|connect(?:ing)?|go(?:ing)? online|start(?:ing)?|begin(?:ning)?)\b/i.test(followingText) ||
+      /\b(?:before|prior to)\b.{0,60}\b(?:work(?:ing)?|connect(?:ing)?|go(?:ing)? online|start(?:ing)?|begin(?:ning)?)\b/i.test(precedingText);
+
+    if (shutdownIsBeforeWork && !shutdownIsProhibited) {
+      findings.push(createFinding(
+        "power-off-laptop-before-work",
+        "error",
+        "Keep the maintenance laptop powered on for the work",
+        "The laptop must be powered on to run IP Switcher and the required PLC software. Do not instruct staff to switch it off before connecting or carrying out the authorised task.",
+        "Company Octoplant and IP Switcher workflow supplied for this SOP",
+        "Power on the maintenance laptop, apply the site-approved IP Switcher profile, and use the required software for the authorised task. After work, go offline and close the session before shutting down only if site procedure requires it."
+      ));
+      break;
+    }
+
+    laptopShutdownAction = laptopShutdownActions.exec(content);
+  }
+
   for (const [name, label, allowNotApplicable] of [
     ["purpose", "Purpose", false],
     ["audience", "Who", false],

@@ -85,6 +85,27 @@ test("flags missing go-online safeguards and required document fields", () => {
   assert.ok(codes.includes("confirm-account-privileges"));
 });
 
+test("flags turning the laptop off before work but allows shutdown after work", () => {
+  const incorrectInstruction = reviewDraft({
+    ...exampleDraft,
+    procedure: "Turn the laptop off before working on the PLC."
+  }).find((finding) => finding.code === "power-off-laptop-before-work");
+  const prohibitedAction = reviewDraft({
+    ...exampleDraft,
+    procedure: "Do not turn the laptop off before working on the PLC."
+  });
+  const afterWorkShutdown = reviewDraft({
+    ...exampleDraft,
+    procedure: "After work, go offline and close the project before shutting down the maintenance laptop."
+  });
+
+  assert.ok(incorrectInstruction);
+  assert.equal(incorrectInstruction.severity, "error");
+  assert.match(incorrectInstruction.correction, /Power on the maintenance laptop/);
+  assert.ok(!prohibitedAction.some((finding) => finding.code === "power-off-laptop-before-work"));
+  assert.ok(!afterWorkShutdown.some((finding) => finding.code === "power-off-laptop-before-work"));
+});
+
 test("requires approved IP records, a no-change boundary, and a duplicate-address stop response", () => {
   const findings = reviewDraft({
     ...exampleDraft,
