@@ -17,5 +17,8 @@
   "bugs": {
     "url": "https://github.com/S1129632/vscode-PLC-SOP/issues"
   },
-  "homepage": "https://github.com/S1129632/vscode-PLC-SOP#readme"
+  "homepage": "https://github.com/S1129632/vscode-PLC-SOP#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
 }
