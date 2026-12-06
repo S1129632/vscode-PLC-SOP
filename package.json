@@ -4,6 +4,7 @@
   "description": "A browser-based draft SOP form and live preview following the section structure of the supplied company SOP template.\r The template's controlled-copy wording and safety reminder are reproduced as fixed content; the former example's USB procedure content and named personnel are not carried over.\r The supplied Severn Trent logo and blue/green brand accents appear in both the webpage header and SOP preview/print layout. SOP document text remains black, matching the example company template.\r The SOP preview uses the template's table-based title, Purpose/Who, Must Have, Summary Must Do’s, governance, revision history, and controlled-copy layout rather than application-style cards.\r The document header and repeatable print footer follow the supplied template's logo and footer fields; the example's “OFFICIAL SENSITIVE” marking is omitted pending authorised classification.\r AI assistance is currently an unavailable, clearly marked workflow placeholder because no Azure AI service is configured. Four supplied Rockwell PDFs were reviewed locally and their title/revision details and coverage notes are prefilled in document control. The app does not load or search their contents at runtime, so it does not perform automated comparison. Original engineer notes are preserved; future AI output must remain a separate suggestion for review.",
   "main": "app.js",
   "scripts": {
+    "start": "node server.js",
     "test": "node -e \"process.exit(0)\""
   },
   "repository": {
