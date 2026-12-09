@@ -143,7 +143,7 @@ test("flags reversed upload/download directions and accepts correct terminology"
   });
   const correctDirections = reviewDraft({
     ...exampleDraft,
-    procedure: `${exampleDraft.procedure} Upload the project from the PLC to the workstation. Download the approved project from the workstation to the PLC.`
+    procedure: `${exampleDraft.procedure} Upload the project from the PLC to the workstation, then download the approved project from the workstation to the PLC.`
   });
   const prohibitedDirections = reviewDraft({
     ...exampleDraft,
@@ -154,6 +154,64 @@ test("flags reversed upload/download directions and accepts correct terminology"
   assert.ok(incorrectDirections.some((finding) => finding.code === "incorrect-download-direction" && finding.severity === "error"));
   assert.ok(!correctDirections.some((finding) => ["incorrect-upload-direction", "incorrect-download-direction"].includes(finding.code)));
   assert.ok(!prohibitedDirections.some((finding) => ["incorrect-upload-direction", "incorrect-download-direction"].includes(finding.code)));
+});
+
+test("checks upload/download directions even when the procedure does not say go online", () => {
+  const incorrectDirections = reviewDraft({
+    ...exampleDraft,
+    title: "PLC project transfer",
+    procedure: "Upload the project from the workstation to the controller. Download the project from the PLC to the laptop."
+  });
+  const prohibitedDirections = reviewDraft({
+    ...exampleDraft,
+    title: "PLC project transfer",
+    procedure: "Do not upload to the PLC. Never download from the controller."
+  });
+
+  assert.ok(incorrectDirections.some((finding) => finding.code === "incorrect-upload-direction"));
+  assert.ok(incorrectDirections.some((finding) => finding.code === "incorrect-download-direction"));
+  assert.ok(!prohibitedDirections.some((finding) => ["incorrect-upload-direction", "incorrect-download-direction"].includes(finding.code)));
+});
+
+test("flags Mitsubishi platform text when the cited scope is Rockwell", () => {
+  const findings = reviewDraft({
+    ...exampleDraft,
+    title: "Mitsubishi PLC online access",
+    purpose: "Connect to the Mitsubishi PLC using its approved engineering software."
+  });
+
+  const mismatch = findings.find((finding) => finding.code === "controller-platform-mismatch");
+  assert.ok(mismatch);
+  assert.equal(mismatch.severity, "error");
+  assert.match(mismatch.correction, /Mitsubishi documentation/);
+});
+
+test("flags common grammar and technical-writing issues with suggestions", () => {
+  const findings = reviewDraft({
+    ...exampleDraft,
+    procedure: "The PLC are ready. Check it using a Ethernet connection. Verify the the IP address as needed."
+  });
+  const codes = findings.map((finding) => finding.code);
+
+  assert.ok(codes.includes("grammar-plc-agreement"));
+  assert.ok(codes.includes("grammar-ethernet-article"));
+  assert.ok(codes.includes("repeated-word"));
+  assert.ok(codes.includes("vague-instruction-wording"));
+  assert.ok(findings
+    .filter((finding) => ["grammar-plc-agreement", "grammar-ethernet-article", "repeated-word", "vague-instruction-wording"].includes(finding.code))
+    .every((finding) => finding.correction));
+});
+
+test("flags the Mitsubishi spelling and treats the misspelling as a platform mention", () => {
+  const findings = reviewDraft({
+    ...exampleDraft,
+    title: "Mitshubishi PLC procedure",
+    procedure: "Check the Mitshubishi PLC."
+  });
+  const codes = findings.map((finding) => finding.code);
+
+  assert.ok(codes.includes("misspelled-mitsubishi"));
+  assert.ok(codes.includes("controller-platform-mismatch"));
 });
 
 test("requires approved IP records, a no-change boundary, and a duplicate-address stop response", () => {

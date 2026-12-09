@@ -90,34 +90,35 @@ function reviewDraft(draft) {
       ));
     }
 
-    const incorrectTransferDirections = [
-      {
-        code: "incorrect-upload-direction",
-        pattern: /\bupload\b(?:(?!\bfrom\s+(?:the\s+)?(?:PLC|controller)\b)[^.;\n]){0,80}\b(?:to|into)\s+(?:the\s+)?(?:PLC|controller)\b/gi,
-        direction: "Upload transfers the project from the PLC/controller to the workstation, not to the controller."
-      },
-      {
-        code: "incorrect-download-direction",
-        pattern: /\bdownload\b(?:(?!\bto\s+(?:the\s+)?(?:PLC|controller)\b)[^.;\n]){0,80}\bfrom\s+(?:the\s+)?(?:PLC|controller)\b/gi,
-        direction: "Download transfers a project from the workstation to the PLC/controller; retrieving a project from the controller is an upload."
+  }
+
+  const incorrectTransferDirections = [
+    {
+      code: "incorrect-upload-direction",
+      pattern: /\bupload\b(?:(?!\b(?:upload|download)\b|[.;\n])[\s\S]){0,100}\b(?:from\s+(?:the\s+)?(?:workstation|maintenance laptop|laptop|computer|PC)|to\s+(?:the\s+)?(?:PLC|controller))\b/gi,
+      direction: "Upload transfers the project from the PLC/controller to the workstation, not from the workstation or to the controller."
+    },
+    {
+      code: "incorrect-download-direction",
+      pattern: /\bdownload\b(?:(?!\b(?:upload|download)\b|[.;\n])[\s\S]){0,100}\b(?:from\s+(?:the\s+)?(?:PLC|controller)|to\s+(?:the\s+)?(?:workstation|maintenance laptop|laptop|computer|PC))\b/gi,
+      direction: "Download transfers a project from the workstation to the PLC/controller, not from the controller or to the workstation."
+    }
+  ];
+  for (const { code, pattern, direction } of incorrectTransferDirections) {
+    let transfer = pattern.exec(content);
+    while (transfer) {
+      if (!isProhibitedInstruction(content, transfer.index, transfer.index + transfer[0].length)) {
+        findings.push(createFinding(
+          code,
+          "error",
+          "Correct the upload/download direction",
+          `${direction} Check the transfer direction against the approved work instruction before proceeding.`,
+          "1756-UM001Q-EN-P, Chapter 3, pp. 58–62; applicable controller/software documentation",
+          "Use Rockwell terminology precisely: upload from the PLC to the workstation; download from the workstation to the PLC. Do not download to an unverified controller."
+        ));
+        break;
       }
-    ];
-    for (const { code, pattern, direction } of incorrectTransferDirections) {
-      let transfer = pattern.exec(content);
-      while (transfer) {
-        if (!isProhibitedInstruction(content, transfer.index, transfer.index + transfer[0].length)) {
-          findings.push(createFinding(
-            code,
-            "error",
-            "Correct the upload/download direction",
-            `${direction} Check the transfer direction against the approved work instruction before proceeding.`,
-            "1756-UM001Q-EN-P, Chapter 3, pp. 58–62; applicable controller/software documentation",
-            "Use Rockwell terminology precisely: upload from the PLC to the workstation; download from the workstation to the PLC. Do not download to an unverified controller."
-          ));
-          break;
-        }
-        transfer = pattern.exec(content);
-      }
+      transfer = pattern.exec(content);
     }
   }
 
@@ -240,6 +241,32 @@ function reviewDraft(draft) {
   }
 
   const usesUm001 = /\b1756[- ]UM001Q[- ]EN[- ]P\b/i.test(fields.reference);
+  const sopBody = [
+    fields.title,
+    fields.purpose,
+    fields.audience,
+    fields.mustHave,
+    fields.summary,
+    fields.procedure
+  ].join("\n");
+  const referencesRockwellPlatform =
+    /\b(?:Rockwell|ControlLogix|CompactLogix|Studio 5000|Logix Designer|1756[- ](?:UM|RM|PM)\d)\b/i.test(
+      `${sopBody}\n${fields.reference}`
+    );
+  const mentionsMitsubishiPlatform =
+    /\b(?:Mitsubishi|Mitshubishi|MELSEC|MELSOFT|GX Works)\b/i.test(sopBody);
+
+  if (referencesRockwellPlatform && mentionsMitsubishiPlatform) {
+    findings.push(createFinding(
+      "controller-platform-mismatch",
+      "error",
+      "Check the PLC manufacturer and source documents",
+      "The SOP body mentions a Mitsubishi/MELSEC platform, while its scope or references identify Rockwell/Logix equipment. These controller families, engineering software, and manuals are not interchangeable. Confirm the actual target and use matching approved sources throughout.",
+      "SOP title, scope, procedure, and cited controller/software manuals",
+      "Name the exact PLC manufacturer, family, and model, then align the procedure, engineering software, and references with that target. For a Mitsubishi PLC, replace Rockwell-specific instructions and citations with the applicable Mitsubishi documentation."
+    ));
+  }
+
   const claimsBroadControllerScope =
     /\b(?:all|any|every)\s+(?:(?:ethernet[- ]connected|ethernet)\s+)?(?:plcs?|controllers?)\b/i.test(content);
 
@@ -262,6 +289,57 @@ function reviewDraft(draft) {
       "1756-UM001Q-EN-P, title and Chapter 3",
       "Name the actual controller family/model and use its applicable manual; 1756-UM001Q applies to ControlLogix 5570/5560."
     ));
+  }
+
+  const writingFindings = [
+    {
+      code: "misspelled-mitsubishi",
+      pattern: /\bmitshubishi\b/i,
+      title: "Correct the Mitsubishi spelling",
+      detail: "The manufacturer name is spelled Mitsubishi. Confirm the PLC manufacturer and model against the asset record before finalising the SOP.",
+      correction: "Replace “mitshubishi” with “Mitsubishi”, then verify that the cited PLC and software documentation matches the actual platform."
+    },
+    {
+      code: "repeated-word",
+      pattern: /\b([A-Za-z]{2,})\s+\1\b/i,
+      title: "Remove a repeated word",
+      detail: "This sentence appears to repeat a word. Read the full instruction after editing to confirm its meaning and technical requirement are unchanged.",
+      correction: "Remove the accidental duplicate word and reread the complete sentence."
+    },
+    {
+      code: "grammar-plc-agreement",
+      pattern: /\bthe PLC\s+(?:are|were|have|do)\b/i,
+      title: "Check subject–verb agreement",
+      detail: "“The PLC” is singular in this sentence, but the verb appears plural. Confirm whether the instruction refers to one controller or multiple PLCs.",
+      correction: "For one controller, use “the PLC is/was/has/does”. If the instruction applies to multiple units, use “the PLCs are/were/have/do”."
+    },
+    {
+      code: "grammar-ethernet-article",
+      pattern: /\ba\s+Ethernet\b/i,
+      title: "Check the article before Ethernet",
+      detail: "Use “an” before “Ethernet” in this phrase.",
+      correction: "Change “a Ethernet” to “an Ethernet” (for example, “an Ethernet connection”)."
+    },
+    {
+      code: "vague-instruction-wording",
+      pattern: /\b(?:check|verify|confirm|ensure)\s+(?:it|this|that)\b|\b(?:as needed|if necessary|etc\.?)\b/i,
+      title: "Make the instruction more specific",
+      detail: "This wording may leave the target, acceptance condition, or next action unclear. Name the equipment/value to check, the expected result, and what to do if it is not met.",
+      correction: "State the exact item and source to verify, the expected condition, and the stop/escalation action. Do not add a technical limit or action unless it is confirmed by an approved source."
+    }
+  ];
+
+  for (const { code, pattern, title, detail, correction } of writingFindings) {
+    if (pattern.test(sopBody)) {
+      findings.push(createFinding(
+        code,
+        "warning",
+        title,
+        detail,
+        "Local grammar and technical-writing checks; verify the meaning against the approved work instruction",
+        correction
+      ));
+    }
   }
 
   if (/\bgo(?:ing)? online\b/i.test(content)) {

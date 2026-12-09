@@ -34,9 +34,10 @@
         <div>
           <h2 id="reference-notice-title">Source-informed draft checks</h2>
           <p>
-            Run local rules to flag missing safeguards and known scope or citation issues. The PDFs are not searched
-            at runtime; these checks use a limited, manually reviewed rule set and cannot verify site-specific details.
-            Review every finding against the approved documents and work instructions.
+            Run local rules to flag missing safeguards, transfer-direction errors, platform/source mismatches, and
+            selected writing issues. The PDFs are not searched at runtime; these checks use a limited, manually
+            reviewed rule set and cannot verify site-specific details. Review every finding against approved documents
+            and work instructions.
           </p>
         </div>
         <span class="notice-badge">Engineer review required</span>
@@ -200,12 +201,13 @@
                   <li>Check document completeness and placeholders.</li>
                   <li>Flag known publication, controller-scope, and superseded-reference issues.</li>
                   <li>Prompt for authorization, target identification, IP Switcher, Octoplant, and closeout safeguards.</li>
-                  <li>Check PLC readiness and flag power-off instructions or reversed upload/download directions.</li>
+                  <li>Check PLC readiness, transfer direction, and mismatches between the named PLC platform and cited sources.</li>
+                  <li>Suggest fixes for selected grammar errors and vague instructions that need clearer technical criteria.</li>
                 </ul>
                 <p class="local-safety-note">
-                  The app does not rewrite notes or search the full PDF contents. Technical review findings and
-                  suggested corrections appear in a separate red-notes table in the preview and Word export. They
-                  require confirmation against the applicable source and site procedure.
+                  The app does not automatically rewrite notes or search the full PDF contents. Technical findings and
+                  suggested wording appear separately in the review and preview; confirm every change against the
+                  applicable source and site procedure.
                 </p>
               </section>
             </fieldset>
@@ -269,9 +271,9 @@ https://www.rockwellautomation.com/en-us/docs/studio-5000-logix-designer/37-00/c
                 <button class="secondary-button" id="review-button" type="button">Review draft</button>
               </div>
               <p class="help-text">
-                Checks completeness and a limited set of known source-scope, revision, and go-online safeguards.
-                Technical gaps and possible errors appear in red in the SOP preview and Word export. Suggested
-                corrections are review notes, not approved changes to the entered text. Checks run when you select
+                Checks completeness, selected grammar/clarity issues, source-scope, revision, transfer direction, and
+                go-online safeguards. Technical gaps and possible errors appear in the SOP preview and Word export.
+                Suggested corrections are review notes, not approved changes to the entered text. Checks run when you select
                 either <strong>Review draft</strong> or <strong>Generate SOP preview</strong>.
               </p>
               <div id="review-results" class="review-results" aria-live="polite" hidden></div>
