@@ -107,17 +107,13 @@
         </ul>
         <p class="source-review-limit">
           <strong>Coverage conclusion:</strong> 1756-RM094N covers Logix 5000 design considerations across
-          the applicable ControlLogix and CompactLogix families, while 1756-UM001 provides the controller-specific
-          procedure for ControlLogix 5570/5560 going online and uploading. For an Ethernet SOP, use current approved
-          asset/network records for the target address and route; do not guess or scan. Apply only the approved
-          maintenance-laptop profile with IP Switcher; do not change PLC IP settings under this workflow. Stop and
-          escalate asset/address/path mismatches and address conflicts. When the verified target's project differs
-          from the checked-out project, the supplied company rule is to upload from the PLC, never download to it;
-          verify the target in Connected to Upload first. Save a new Octoplant version and document the work in a
-          comment. NIST guidance supports least-privilege access, approved OT network zones, operational
-          coordination, and tested/approved change control. Remote access is outside the example and needs its own
-          site-approved controls. The Octoplant steps are user-provided and must be checked against current
-          company-controlled instructions.
+          the applicable ControlLogix and CompactLogix families, while 1756-UM001 provides a controller-specific
+          procedure for ControlLogix 5570/5560. These source limits do not establish the model or steps for every
+          Rockwell PLC. The loaded example is a sanitised outline only; identify the actual controller, software
+          version, and approved site procedure before use. Do not guess network values, change PLC settings, or
+          proceed when the target or operating conditions are uncertain. NIST guidance supports least-privilege
+          access, approved OT network zones, operational coordination, and tested/approved change control. The
+          example omits site-specific connection details and must be completed from current controlled documents.
           The supplied Studio 5000 Online Help website is a version-specific software reference. Draft checks remain
           limited: they do not search the PDFs, validate every technical statement, or provide technical approval.
         </p>
@@ -135,11 +131,12 @@
 
           <form id="sop-form" novalidate>
             <button class="secondary-button" id="load-example-button" type="button">
-              Load ControlLogix 5570/5560 Ethernet example
+              Load Rockwell Ethernet backup example
             </button>
             <p class="help-text" id="example-help">
-              Loads an illustrative draft and replaces the current form values. Review and adapt it for the actual
-              controller, software version, site controls, and approved work instructions before use.
+              Loads a sanitised, high-level example based on a manual SOP and replaces current form values. It omits
+              site-specific network details and software navigation; complete it only from current controlled
+              documents before use.
             </p>
 
             <fieldset>
