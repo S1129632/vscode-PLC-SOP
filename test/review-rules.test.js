@@ -11,7 +11,7 @@ const exampleDraft = {
   audience: "Authorised controls engineers.",
   mustHave: "Approved work authorisation and change control; task-specific risk assessment; control-room approval; approved workstation and software version; verified communication path.",
   summary: "Confirm authorisation and process state, verify the asset and approved IP addressing from current site-controlled records, go online to observe status only, then go offline and record the outcome.",
-  procedure: "1. Confirm the permit, change control, risk assessment, and operator approval. 2. Verify the asset identifier, controller family/model, approved engineering workstation, Studio 5000 version, approved IP addressing and Ethernet path against current asset records. 3. Do not scan networks or change the PLC's IP/network settings. 4. Check controller identity before proceeding; stop and escalate if uncertain or if a duplicate IP/address conflict appears. 5. Go online only to view status. Do not upload or download. Do not edit logic, change controller mode, force or toggle I/O, or inhibit devices. 6. Go offline, close the session, and record the result.",
+  procedure: "1. Confirm the permit, change control, risk assessment, and operator approval. 2. Verify the asset identifier, controller family/model, approved engineering workstation, Studio 5000 version, approved IP addressing and Ethernet path against current asset records. 3. Do not scan networks or change the PLC's IP/network settings. 4. Check controller identity before proceeding; stop and escalate if uncertain or if a duplicate IP/address conflict appears. 5. Confirm the PLC is powered and check model-specific status/fault indicators against the applicable manual; stop and escalate unexpected indications. 6. Go online only to view status. Do not upload or download. Do not edit logic, change controller mode, force or toggle I/O, or inhibit devices. 7. Go offline, close the session, and record the result.",
   reference: "1756-UM001Q-EN-P; 1756-RM094N-EN-P"
 };
 
@@ -106,6 +106,56 @@ test("flags turning the laptop off before work but allows shutdown after work", 
   assert.ok(!afterWorkShutdown.some((finding) => finding.code === "power-off-laptop-before-work"));
 });
 
+test("flags powering off the PLC during online access but allows an explicit prohibition", () => {
+  const incorrectInstruction = reviewDraft({
+    ...exampleDraft,
+    procedure: "Before going online, turn the PLC off."
+  }).find((finding) => finding.code === "power-off-plc-during-online-task");
+  const prohibitedAction = reviewDraft({
+    ...exampleDraft,
+    procedure: "Do not turn the PLC off before going online."
+  });
+
+  assert.ok(incorrectInstruction);
+  assert.equal(incorrectInstruction.severity, "error");
+  assert.match(incorrectInstruction.correction, /Keep the PLC powered/);
+  assert.ok(!prohibitedAction.some((finding) => finding.code === "power-off-plc-during-online-task"));
+});
+
+test("requires a model-specific controller readiness check without assuming every LED is green", () => {
+  const missingCheck = reviewDraft({
+    ...exampleDraft,
+    procedure: "Verify the controller identity, then go online."
+  });
+  const completedCheck = reviewDraft({
+    ...exampleDraft,
+    procedure: "Confirm the PLC is powered and healthy; check the model-specific status and fault indicators against the applicable manual. Stop if unexpected."
+  });
+
+  assert.ok(missingCheck.some((finding) => finding.code === "missing-controller-readiness-check"));
+  assert.ok(!completedCheck.some((finding) => finding.code === "missing-controller-readiness-check"));
+});
+
+test("flags reversed upload/download directions and accepts correct terminology", () => {
+  const incorrectDirections = reviewDraft({
+    ...exampleDraft,
+    procedure: `${exampleDraft.procedure} Upload the project to the PLC. Download the project from the controller.`
+  });
+  const correctDirections = reviewDraft({
+    ...exampleDraft,
+    procedure: `${exampleDraft.procedure} Upload the project from the PLC to the workstation. Download the approved project from the workstation to the PLC.`
+  });
+  const prohibitedDirections = reviewDraft({
+    ...exampleDraft,
+    procedure: `${exampleDraft.procedure} Do not upload to the PLC. Never download from the controller.`
+  });
+
+  assert.ok(incorrectDirections.some((finding) => finding.code === "incorrect-upload-direction" && finding.severity === "error"));
+  assert.ok(incorrectDirections.some((finding) => finding.code === "incorrect-download-direction" && finding.severity === "error"));
+  assert.ok(!correctDirections.some((finding) => ["incorrect-upload-direction", "incorrect-download-direction"].includes(finding.code)));
+  assert.ok(!prohibitedDirections.some((finding) => ["incorrect-upload-direction", "incorrect-download-direction"].includes(finding.code)));
+});
+
 test("requires approved IP records, a no-change boundary, and a duplicate-address stop response", () => {
   const findings = reviewDraft({
     ...exampleDraft,
@@ -165,6 +215,8 @@ test("accepts the verified-target upload-only mismatch workflow", () => {
   assert.ok(!codes.includes("missing-octoplant-project-checkout"));
   assert.ok(!codes.includes("missing-octoplant-version-comment"));
   assert.ok(!codes.includes("missing-octoplant-upload-policy"));
+  assert.ok(!codes.includes("incorrect-upload-direction"));
+  assert.ok(!codes.includes("incorrect-download-direction"));
   assert.ok(!codes.includes("incorrect-download-on-project-mismatch"));
 });
 

@@ -8,6 +8,19 @@ function hasAny(text, patterns) {
   return patterns.some((pattern) => pattern.test(text));
 }
 
+function isProhibitedInstruction(text, actionStart, actionEnd) {
+  const previousBoundary = Math.max(
+    text.lastIndexOf(".", actionStart - 1),
+    text.lastIndexOf(";", actionStart - 1),
+    text.lastIndexOf("\n", actionStart - 1)
+  );
+  const precedingText = text.slice(previousBoundary + 1, actionStart);
+  const followingText = text.slice(actionEnd, actionEnd + 60);
+  return /\b(?:do not|don't|must not|never|avoid|should not|not permitted|prohibited)\b/i.test(precedingText) ||
+    /\b(?:wrong|incorrect|unsafe|not correct)\s+to\s*$/i.test(precedingText) ||
+    /^\s*(?:(?:is|would be|should be)\s+)?(?:wrong|incorrect|unsafe|not correct|not permitted|prohibited)\b/i.test(followingText);
+}
+
 function isEmpty(value) {
   return String(value ?? "").trim() === "";
 }
@@ -27,6 +40,86 @@ function reviewDraft(draft) {
   ].join("\n");
   const normalized = content.toLowerCase();
   const findings = [];
+
+  if (/\bgo(?:ing)? online\b/i.test(content)) {
+    const powerOffActions =
+      /\b(?:(?:turn|switch|power)\s+(?:the\s+)?(?:PLC|controller)\s+(?:off|down)|(?:shut\s+down|power\s+off|switch\s+off|turn\s+off|de[- ]energiz(?:e|ed)|de[- ]energis(?:e|ed))\s+(?:the\s+)?(?:PLC|controller)|(?:PLC|controller)\s+(?:must|should|needs to|is required to|is to)\s+be\s+(?:(?:powered|switched|turned)\s+)?off)\b/gi;
+    let powerOffAction = powerOffActions.exec(content);
+    while (powerOffAction) {
+      if (!isProhibitedInstruction(
+        content,
+        powerOffAction.index,
+        powerOffAction.index + powerOffAction[0].length
+      )) {
+        findings.push(createFinding(
+          "power-off-plc-during-online-task",
+          "error",
+          "Do not power off the PLC during online access",
+          "This draft instructs staff to switch off or de-energize the controller in a procedure that requires going online. Keep the PLC powered for this task; any isolation or shutdown must be handled under a separate approved procedure.",
+          "Scope of online access procedure; applicable controller manual and approved site isolation procedure",
+          "Keep the PLC powered during online access. If the task requires isolation or shutdown, stop and follow the separate approved procedure."
+        ));
+        break;
+      }
+      powerOffAction = powerOffActions.exec(content);
+    }
+
+    const readinessActions = "\\b(?:check|confirm|verify|inspect|ensure|review)\\b";
+    const controllerMention = "\\b(?:PLC|controller)\\b";
+    const checksControllerPower = new RegExp(
+      `${readinessActions}.{0,80}${controllerMention}.{0,80}\\b(?:powered|energized|energised|power is on)\\b|` +
+      `${readinessActions}.{0,80}\\b(?:powered|energized|energised|power is on)\\b.{0,80}${controllerMention}`,
+      "i"
+    ).test(content);
+    const checksControllerHealth = new RegExp(
+      `${readinessActions}.{0,80}${controllerMention}.{0,80}\\b(?:healthy|operating state|status|fault|indicator|LED)\\b|` +
+      `${readinessActions}.{0,80}\\b(?:healthy|operating state|status|fault|indicator|LED)\\b.{0,80}${controllerMention}`,
+      "i"
+    ).test(content);
+    const stopsForUnexpectedControllerState =
+      /\bstop\b.{0,80}\b(?:fault|unexpected|abnormal|unhealthy|status|indicator|LED)\b/i.test(content) ||
+      /\b(?:fault|unexpected|abnormal|unhealthy|status|indicator|LED)\b.{0,80}\b(?:stop|escalat|do not proceed)\b/i.test(content);
+    if (!checksControllerPower || !checksControllerHealth || !stopsForUnexpectedControllerState) {
+      findings.push(createFinding(
+        "missing-controller-readiness-check",
+        "warning",
+        "Check the PLC is powered and healthy before going online",
+        "Add a precondition to confirm the controller is powered and in its expected operating state. Check the exact model's status/fault indicators against its applicable manual; do not assume every indicator must be green. Stop and escalate unexpected status or faults.",
+        "Applicable controller user manual and approved site operating procedure",
+        "Before connecting, confirm the PLC is powered and in the expected operating state. Check the model-specific status/fault indicators against the applicable manual; stop and escalate any fault or unexpected indication."
+      ));
+    }
+
+    const incorrectTransferDirections = [
+      {
+        code: "incorrect-upload-direction",
+        pattern: /\bupload\b(?:(?!\bfrom\s+(?:the\s+)?(?:PLC|controller)\b)[^.;\n]){0,80}\b(?:to|into)\s+(?:the\s+)?(?:PLC|controller)\b/gi,
+        direction: "Upload transfers the project from the PLC/controller to the workstation, not to the controller."
+      },
+      {
+        code: "incorrect-download-direction",
+        pattern: /\bdownload\b(?:(?!\bto\s+(?:the\s+)?(?:PLC|controller)\b)[^.;\n]){0,80}\bfrom\s+(?:the\s+)?(?:PLC|controller)\b/gi,
+        direction: "Download transfers a project from the workstation to the PLC/controller; retrieving a project from the controller is an upload."
+      }
+    ];
+    for (const { code, pattern, direction } of incorrectTransferDirections) {
+      let transfer = pattern.exec(content);
+      while (transfer) {
+        if (!isProhibitedInstruction(content, transfer.index, transfer.index + transfer[0].length)) {
+          findings.push(createFinding(
+            code,
+            "error",
+            "Correct the upload/download direction",
+            `${direction} Check the transfer direction against the approved work instruction before proceeding.`,
+            "1756-UM001Q-EN-P, Chapter 3, pp. 58–62; applicable controller/software documentation",
+            "Use Rockwell terminology precisely: upload from the PLC to the workstation; download from the workstation to the PLC. Do not download to an unverified controller."
+          ));
+          break;
+        }
+        transfer = pattern.exec(content);
+      }
+    }
+  }
 
   for (const [name, label] of [
     ["title", "SOP title"],

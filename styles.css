@@ -45,7 +45,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 30px;
-  max-width: 1440px;
+  max-width: none;
   margin: 0 auto;
 }
 
@@ -100,9 +100,9 @@ textarea {
 }
 
 .page-content {
-  max-width: 1440px;
+  max-width: none;
   margin: 0 auto;
-  padding: 24px;
+  padding: 24px clamp(16px, 2vw, 32px);
 }
 
 .notice {
@@ -199,7 +199,7 @@ textarea {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(340px, 0.82fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
   align-items: start;
   gap: 20px;
 }
@@ -280,19 +280,39 @@ select,
 textarea {
   display: block;
   width: 100%;
-  min-height: 42px;
+  min-height: 48px;
   margin: 0 0 13px;
-  padding: 9px 10px;
+  padding: 11px 12px;
   border: 1px solid #aebdc6;
   border-radius: 5px;
   background: #fff;
   color: #172b3a;
+  font-size: 1rem;
 }
 
 textarea {
-  min-height: 72px;
+  min-height: 128px;
   resize: vertical;
-  line-height: 1.45;
+  line-height: 1.55;
+}
+
+#purpose,
+#must-have {
+  min-height: 176px;
+}
+
+#audience,
+#summary,
+#change-summary {
+  min-height: 144px;
+}
+
+#procedure {
+  min-height: 320px;
+}
+
+#reference {
+  min-height: 240px;
 }
 
 input:focus,
